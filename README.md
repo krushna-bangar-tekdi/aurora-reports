@@ -21,7 +21,7 @@ Behaviour worth knowing:
 - **Deletes use the record's ID only.** `ATTENDANCE_DELETED` clears one day (it needs `userId`, `tenantId`, `attendanceDate` and, for cohort or event attendance, `contextId`); otherwise it is skipped with a warning.
 - **Attendance** is stored per context (cohort or event), so a learner in two cohorts has two rows for the month.
 - **Course, content and assessment names** are looked up through the gateway (`MIDDLEWARE_SERVICE_BASE_URL`).
-- **Level1-Level4** in `Course` and `QuestionSet` are filled from the content fields set in `CONTENT_LEVEL_MAPPING` (empty if not set).
+- **Level1-Level4** in `Course` and `QuestionSet` are filled from the content fields set in `CONTENT_LEVEL_MAPPING`. If not set, the default maps SCP content (`scp-channel` / `scp-framework`: grade, board, medium, subject).
 
 ## HTTP endpoints
 
@@ -218,7 +218,7 @@ See `.env.example` for the full list with comments.
 | `MIDDLEWARE_SERVICE_BASE_URL` | yes for names and content sync | Gateway base URL, ending with `/`. Empty turns the content sync off |
 | `EXTERNAL_API_ENDPOINT`, `EXTERNAL_API_TIMEOUT` | no | Content search path and timeout (ms) |
 | `CONTENT_BASE_URL`, `ASSESSMENT_BASE_URL` | no | Base URLs for course and question set hierarchy calls |
-| `CONTENT_LEVEL_MAPPING` | no | JSON mapping of channel or framework to the four content fields for Level1-Level4 |
+| `CONTENT_LEVEL_MAPPING` | no | JSON mapping of channel or framework to the four content fields for Level1-Level4; default = SCP mapping |
 | `CRON_SCHEDULE` | no | Daily content sync schedule (default `0 12 * * *`) |
 | `CRON_USE_CURRENT_DATE`, `CRON_CUSTOM_DATE`, `CRON_ENABLE_DETAILED_LOGGING`, `CRON_LOG_API_RESPONSES`, `GRAPH_EVENTS_LOG_SKIPPED` | no | Content sync and logging options |
 | `DB_SETUP_DUMP_PATH`, `DB_SETUP_DUMP_FORMAT`, `DB_SETUP_LOCK_TIMEOUT_SECONDS` | no | `db:setup` overrides |

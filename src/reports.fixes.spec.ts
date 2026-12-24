@@ -12,7 +12,7 @@ import { AttendanceHandler } from './handlers/attendance.handler';
 import { AssessmentHandler } from './handlers/assessment.handler';
 import { KafkaConsumerService } from './kafka/kafka-consumer';
 import { ExternalApiService } from './services/external-api.service';
-import cronConfig, { parseLevelMapping } from './config/cron.config';
+import cronConfig, { parseLevelMapping, DEFAULT_LEVEL_MAPPING } from './config/cron.config';
 
 jest.mock('axios', () => {
   const instance = {
@@ -91,15 +91,29 @@ describe('Client-specific clean-up', () => {
     expect(
       svc.mapCourseLevelsByChannel({ channel: 'demo-channel', se_domains: ['Math'], se_subjects: 'Algebra' }),
     ).toEqual({ level1: ['Math'], level2: null, level3: ['Algebra'], level4: null });
-    // A previously hard-coded channel is no longer special
+    // A custom mapping replaces the default, so SCP is not mapped here
     expect(svc.mapCourseLevelsByChannel({ channel: 'scp-channel', se_gradeLevels: ['8'] })).toEqual({
       level1: null, level2: null, level3: null, level4: null,
     });
   });
 
-  it('ignores invalid CONTENT_LEVEL_MAPPING JSON', () => {
+  it('maps SCP content by default when CONTENT_LEVEL_MAPPING is empty', () => {
+    const svc = new ExternalApiService({
+      get: () => ({ externalApi: { baseUrl: 'http://gw', timeout: 1000 }, levelMapping: parseLevelMapping('') }),
+    } as any);
+    expect(
+      svc.mapCourseLevelsByChannel({ channel: 'scp-channel', se_gradeLevels: ['8'], se_boards: 'State', se_mediums: ['Hindi'], se_subjects: ['Maths'] }),
+    ).toEqual({ level1: ['8'], level2: ['State'], level3: ['Hindi'], level4: ['Maths'] });
+    expect(
+      svc.mapQuestionSetLevelsByFramework({ framework: 'scp-framework', gradeLevel: ['8'], board: ['State'], medium: ['Hindi'], subject: ['Maths'] }),
+    ).toEqual({ level1: ['8'], level2: ['State'], level3: ['Hindi'], level4: ['Maths'] });
+    // removed programmes stay unmapped
+    expect(svc.mapCourseLevelsByChannel({ channel: 'pos-channel', se_domains: ['x'] }).level1).toBeNull();
+  });
+
+  it('falls back to the default mapping on invalid CONTENT_LEVEL_MAPPING JSON', () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(parseLevelMapping('{not json')).toEqual({ channels: {}, frameworks: {} });
+    expect(parseLevelMapping('{not json')).toEqual(DEFAULT_LEVEL_MAPPING);
   });
 
   it('no longer maps hard-coded field UUIDs (ERP, manager, learning mode)', async () => {

@@ -5,9 +5,15 @@ export interface LevelMapping {
   frameworks: Record<string, Array<string | null>>;
 }
 
+// Default when CONTENT_LEVEL_MAPPING is empty: the Second Chance Program (SCP)
+// content, which Aurora keeps (grade, board, medium, subject).
+export const DEFAULT_LEVEL_MAPPING: LevelMapping = {
+  channels: { 'scp-channel': ['se_gradeLevels', 'se_boards', 'se_mediums', 'se_subjects'] },
+  frameworks: { 'scp-framework': ['gradeLevel', 'board', 'medium', 'subject'] },
+};
+
 export function parseLevelMapping(raw?: string): LevelMapping {
-  const empty: LevelMapping = { channels: {}, frameworks: {} };
-  if (!raw || !raw.trim()) return empty;
+  if (!raw || !raw.trim()) return DEFAULT_LEVEL_MAPPING;
   try {
     const parsed = JSON.parse(raw);
     return {
@@ -16,8 +22,8 @@ export function parseLevelMapping(raw?: string): LevelMapping {
     };
   } catch {
     // eslint-disable-next-line no-console
-    console.error('CONTENT_LEVEL_MAPPING is not valid JSON; Level1-4 columns will stay empty.');
-    return empty;
+    console.error('CONTENT_LEVEL_MAPPING is not valid JSON; using the default (SCP) mapping.');
+    return DEFAULT_LEVEL_MAPPING;
   }
 }
 
@@ -43,7 +49,7 @@ export default registerAs('cron', () => ({
   // up to 4 field names (use null to leave a level empty). Example:
   // {"channels":{"my-channel":["se_domains","se_subDomains","se_subjects",null]},
   //  "frameworks":{"my-framework":["domain","subDomain","subject",null]}}
-  // Channels/frameworks not listed get empty levels.
+  // Channels/frameworks not listed get empty levels. Empty = DEFAULT_LEVEL_MAPPING (SCP).
   levelMapping: parseLevelMapping(process.env.CONTENT_LEVEL_MAPPING),
   
   // Data fetching configuration
